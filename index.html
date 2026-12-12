@@ -16,6 +16,8 @@
     var l = localStorage.getItem('baristaLang');
     if (l && l !== 'es') document.documentElement.classList.add('i18n-pending');
   } catch (e) {}
+  // Se guarda el aviso de instalación de Chrome/Edge/Samsung apenas llega (lo usa js/features.js)
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bdbInstallEvent = e; });
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -967,6 +969,18 @@
   .switch-row input{ width:22px; height:22px; accent-color:var(--amber); flex-shrink:0; }
   .range-row{ display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-soft); margin:2px 0 4px; }
   .range-row input[type=range]{ flex:1; accent-color:var(--amber); min-height:var(--tap); }
+  .range-val{ min-width:34px; text-align:right; font-family:'IBM Plex Mono',monospace; color:var(--ink); }
+  .settings-sub{ font-size:13px; color:var(--ink-soft); margin:10px 0 6px; }
+  #alarm-stop{ position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:400;
+    display:flex; align-items:center; gap:8px; min-height:56px; padding:0 26px; border-radius:999px; border:2px solid #0E0702;
+    background:var(--amber); color:#0E0702; font-family:'Work Sans',sans-serif; font-weight:700; font-size:17px; cursor:pointer;
+    white-space:nowrap;
+    box-shadow:0 10px 30px rgba(0,0,0,0.45); animation:alarmPulse 1s ease-in-out infinite; }
+  #alarm-stop[hidden]{ display:none; }
+  @keyframes alarmPulse{ 0%,100%{ transform:translateX(-50%) scale(1);} 50%{ transform:translateX(-50%) scale(1.05);} }
+  @media (prefers-reduced-motion: reduce){ #alarm-stop{ animation:none; } }
+  .alarm-chip{ display:block; margin:12px auto 0; min-height:40px; padding:6px 14px; border-radius:999px; border:1px solid var(--line); background:var(--bg-soft); color:var(--text-soft); font-family:'Work Sans',sans-serif; font-size:13px; cursor:pointer; }
+  .alarm-chip.paper{ background:var(--paper-dim); color:var(--ink-soft); border-color:rgba(42,27,15,0.18); }
   .settings-note{ font-size:12px; color:var(--ink-soft); line-height:1.4; margin:2px 0 8px; }
   #settings-panel{ max-height:calc(100vh - 40px); overflow-y:auto; }
   .badge{ display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:11px; padding:3px 8px; border-radius:20px; background:rgba(110,122,76,0.18); color:#4F5A33; border:1px solid rgba(110,122,76,0.45); }
@@ -1004,6 +1018,30 @@
   .tool-btn{ display:flex; align-items:center; gap:12px; min-height:52px; padding:12px 16px; border-radius:var(--radius-m); background:var(--bg-soft); border:1px solid var(--line); color:var(--text-main); font-family:'Fraunces',serif; font-weight:600; font-size:15.5px; cursor:pointer; text-align:left; }
   .tool-btn:hover{ border-color:var(--amber); }
   .tool-ico{ font-size:20px; }
+  /* Apartado de cuenta + instalación */
+  .app-strip{ display:grid; grid-template-columns:1fr; gap:10px; margin:0 0 18px; }
+  @media (min-width:560px){ .app-strip{ grid-template-columns:1fr 1fr; } }
+  .strip-card{ display:flex; align-items:center; gap:12px; min-height:64px; padding:12px 14px; border-radius:var(--radius-m); background:var(--paper); color:var(--ink); border:2px solid transparent; text-align:left; cursor:pointer; box-shadow:var(--shadow); font-family:'Work Sans',sans-serif; }
+  .strip-card:hover, .strip-card:focus-visible{ border-color:var(--amber); }
+  .strip-card[hidden]{ display:none; }
+  .strip-ico{ font-size:26px; flex-shrink:0; }
+  .strip-txt{ display:flex; flex-direction:column; gap:2px; }
+  .strip-txt b{ font-family:'Fraunces',serif; font-size:15.5px; }
+  .strip-txt span{ font-size:13px; color:var(--ink-soft); line-height:1.35; }
+  .strip-card.in{ background:var(--bg-soft); color:var(--text-main); border-color:var(--line); box-shadow:none; }
+  .strip-card.in .strip-txt span{ color:var(--text-soft); }
+  /* Pantalla Instalar */
+  .install-h{ font-family:'Fraunces',serif; font-weight:700; font-size:24px; line-height:1.2; color:var(--text-main); margin:4px 0 14px; }
+  .install-status{ display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:12px; margin-bottom:12px; font-size:14px; line-height:1.45; background:var(--bg-soft); border:1px solid var(--line); color:var(--text-main); }
+  .install-status.ok{ border-color:var(--olive); }
+  .install-benefits{ list-style:none; padding:0; margin:0 0 6px; display:flex; flex-direction:column; gap:10px; }
+  .install-benefits li{ display:flex; gap:10px; font-size:14px; line-height:1.45; color:var(--ink); }
+  .install-benefits li span:first-child{ font-size:18px; }
+  .install-steps{ margin:8px 0 4px; padding-left:22px; display:flex; flex-direction:column; gap:8px; font-size:14px; line-height:1.5; color:var(--ink); }
+  .install-steps b{ font-weight:600; }
+  .offline-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:13.5px; line-height:1.45; color:var(--ink); }
+  .offline-grid h4{ margin:0 0 6px; font-family:'Fraunces',serif; font-size:14.5px; }
+  .offline-grid ul{ margin:0; padding-left:18px; }
   .coldbrew-banner{ margin:16px 0 4px; background:rgba(110,140,170,0.16); border:1px solid rgba(110,140,170,0.5); border-radius:var(--radius-m); padding:12px 14px; color:var(--text-main); }
   .cb-title{ font-family:'Fraunces',serif; font-weight:600; font-size:15px; margin-bottom:4px; }
   .cb-status{ font-size:13.5px; color:var(--text-soft); margin-bottom:8px; line-height:1.4; }
@@ -1310,6 +1348,7 @@
 <body>
 <a class="skip-link" href="#app" data-i18n="skipLink">Saltar al contenido</a>
 <button id="account-btn" type="button" onclick="goToAccount()" aria-label="Mi cuenta" hidden>👤</button>
+<button id="alarm-stop" type="button" onclick="stopAlarm()" hidden><span aria-hidden="true">🔕</span> <span data-i18n="alarmStop">Silenciar aviso</span></button>
 <button id="settings-gear" type="button" onclick="openSettings()" aria-label="Configuración" data-i18n-aria="settingsTitle">⚙️</button>
 
 <div id="settings-overlay" onclick="closeSettingsOutside(event)">
@@ -1341,6 +1380,17 @@
       <input type="range" id="pref-volume" min="0" max="100" step="10" oninput="setPref('volume', this.value / 100)">
       <button type="button" class="mini-btn" onclick="testSound()" data-i18n="setTest">Probar</button>
     </div>
+    <div class="settings-sub" id="txt-alarm-len" data-i18n="setAlarmLen">¿Cuánto suena cada aviso?</div>
+    <div class="seg" role="group" aria-labelledby="txt-alarm-len">
+      <button type="button" class="seg-btn" data-alarm-mode="timed" onclick="setPref('alarmMode','timed')" data-i18n="setAlarmTimed">Unos segundos</button>
+      <button type="button" class="seg-btn" data-alarm-mode="untilStop" onclick="setPref('alarmMode','untilStop')" data-i18n="setAlarmUntil">Hasta que pause</button>
+    </div>
+    <div class="range-row" id="alarm-secs-row">
+      <label for="pref-alarm-secs" data-i18n="setAlarmSecs">Segundos</label>
+      <input type="range" id="pref-alarm-secs" min="1" max="15" step="1" value="3" oninput="setAlarmSecs(this.value)">
+      <output id="pref-alarm-secs-val" for="pref-alarm-secs" class="range-val">3 s</output>
+    </div>
+    <div class="settings-note" id="alarm-note" aria-live="polite"></div>
     <label class="switch-row"><input type="checkbox" id="pref-vibrate" onchange="setPref('vibrate', this.checked)"><span data-i18n="setVibrate">Vibración</span></label>
     <label class="switch-row"><input type="checkbox" id="pref-wakelock" onchange="setPref('wakeLock', this.checked)"><span data-i18n="setWakeLock">Mantener la pantalla encendida mientras corre un cronómetro</span></label>
     <div class="settings-note" id="pref-wakelock-note" hidden data-i18n="setWakeLockNA">Tu navegador no permite mantener la pantalla encendida.</div>
@@ -1359,7 +1409,8 @@
       <input type="file" id="import-file" accept="application/json,.json" hidden onchange="importBackup(this)">
     </div>
 
-    <button type="button" class="go-free-btn small about-btn" onclick="closeSettings(); openSheet('sheet-about')" data-i18n="aboutBtn">ℹ️ Acerca de y créditos</button>
+    <button type="button" class="go-free-btn small about-btn" id="settings-install-btn" onclick="closeSettings(); goToInstall()" data-i18n="installSettingsBtn">📲 Instalar la app / usar sin internet</button>
+    <button type="button" class="go-free-btn small about-btn" style="margin-top:8px;" onclick="closeSettings(); openSheet('sheet-about')" data-i18n="aboutBtn">ℹ️ Acerca de y créditos</button>
     <button class="back-btn" id="btn-settings-close" style="width:100%; text-align:center; margin-top:18px;" onclick="closeSettings()">Cerrar</button>
   </div>
 </div>
@@ -1376,6 +1427,19 @@
 
   <!-- ================= PASO 1: SELECCIÓN DE CAFETERA ================= -->
   <section id="screen-brewer" class="screen active">
+    <!-- Apartado de cuenta e instalación (primero en el inicio) -->
+    <div class="app-strip" id="app-strip">
+      <button type="button" class="strip-card" id="strip-account" data-cloud-only hidden onclick="goToAccount()">
+        <span class="strip-ico" aria-hidden="true">👤</span>
+        <span class="strip-txt"><b id="strip-account-title">Iniciá sesión o creá tu cuenta</b>
+        <span id="strip-account-sub">Guardá tus recetas en la nube y compartilas.</span></span>
+      </button>
+      <button type="button" class="strip-card" id="strip-install" onclick="goToInstall()">
+        <span class="strip-ico" aria-hidden="true">📲</span>
+        <span class="strip-txt"><b data-i18n="stripInstallTitle">Instalá la app en tu celular</b>
+        <span data-i18n="stripInstallSub">Abrila desde el inicio y usala sin internet.</span></span>
+      </button>
+    </div>
     <div class="step-label" id="txt-step1-label">PASO 1 · Método de preparación</div>
     <div class="grid">
 
@@ -1767,6 +1831,7 @@
       </div>
 
       <div class="custom-point-status" id="custom-point-status" style="display:none;"></div>
+      <button type="button" class="alarm-chip paper" onclick="openSettings()"><span aria-hidden="true">🔔</span> <span data-i18n="alarmChipLabel">Aviso:</span> <span data-alarm-summary>3 s</span> · <span data-i18n="alarmChipChange">cambiar</span></button>
     </div>
 
     <div class="free-card">
@@ -1871,6 +1936,7 @@
       <button type="button" class="round-btn" onclick="guidedSkip()" aria-label="Saltar fase" data-i18n-aria="ariaSkipPhase">⏭</button>
     </div>
     <button type="button" class="timer-reset wide" onclick="guidedReset()" data-i18n="timerReset">Reiniciar</button>
+    <button type="button" class="alarm-chip" onclick="openSettings()"><span aria-hidden="true">🔔</span> <span data-i18n="alarmChipLabel">Aviso:</span> <span data-alarm-summary>3 s</span> · <span data-i18n="alarmChipChange">cambiar</span></button>
 
     <div class="guided-done" id="guided-done" hidden>
       <button type="button" class="next-btn enabled" onclick="openDialIn('guided')" data-i18n="btnDialIn">🩺 ¿Cómo te salió?</button>
@@ -1880,6 +1946,14 @@
     <div class="free-card-title light" data-i18n="guidedAllPhases">Todas las fases</div>
     <ol class="guided-steps" id="guided-steps"></ol>
     <button type="button" class="go-free-btn" onclick="guidedToSchedule()" data-i18n="guidedToSchedule">Editar como cronograma libre →</button>
+  </section>
+
+  <!-- ================= INSTALAR LA APP ================= -->
+  <section id="screen-install" class="screen" aria-labelledby="install-title">
+    <button type="button" class="back-btn" onclick="showScreen('screen-brewer')" data-i18n="backVolverInicio">← Volver al inicio</button>
+    <div class="step-label" data-i18n="installLabel">📲 INSTALAR LA APP</div>
+    <h2 class="install-h" id="install-title" data-i18n="installTitle">Llevá Barista de Bolsillo en tu celular</h2>
+    <div id="install-body"></div>
   </section>
 
   <!-- ================= v2: DIAGNÓSTICO DE SABOR ================= -->

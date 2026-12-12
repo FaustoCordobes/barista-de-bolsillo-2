@@ -57,9 +57,17 @@ function runMigrations() {
   Store.write('version', migrated.version);
 }
 
-const DEFAULT_PREFS = { sound: true, volume: 0.6, vibrate: true, wakeLock: true, tempUnit: 'C' };
+// alarmMode: 'timed' = suena alarmSecs segundos y se corta solo · 'untilStop' = suena hasta pausar o silenciar
+const DEFAULT_PREFS = { sound: true, volume: 0.6, vibrate: true, wakeLock: true, tempUnit: 'C', alarmMode: 'timed', alarmSecs: 3 };
+const ALARM_SECS_MIN = 1, ALARM_SECS_MAX = 15;
+const ALARM_MAX_MS = 120000; // tope de seguridad del modo "hasta que pauses" (2 min)
 let prefs = Object.assign({}, DEFAULT_PREFS);
-function loadPrefs() { prefs = Object.assign({}, DEFAULT_PREFS, Store.read('prefs', {})); }
+function loadPrefs() {
+  prefs = Object.assign({}, DEFAULT_PREFS, Store.read('prefs', {}));
+  if (prefs.alarmMode !== 'timed' && prefs.alarmMode !== 'untilStop') prefs.alarmMode = 'timed';
+  const secs = Math.round(Number(prefs.alarmSecs));
+  prefs.alarmSecs = Number.isFinite(secs) ? Math.min(ALARM_SECS_MAX, Math.max(ALARM_SECS_MIN, secs)) : 3;
+}
 function savePrefs() { Store.write('prefs', prefs); }
 
 /* ===================== 2. I18N ===================== */
@@ -94,11 +102,13 @@ function applyDataI18n(root) {
 
 // Se llama al final de applyTranslations() del script principal
 function applyTranslationsExt() {
+  if (typeof renderInstall === 'function' && document.getElementById('screen-install') && document.getElementById('screen-install').classList.contains('active')) renderInstall();
   document.documentElement.lang = currentLang === 'pt' ? 'pt-BR' : currentLang;
   applyDataI18n();
   renderBrewerSelectOptions();
   renderSettingsExt();
   renderColdBrewBanner();
+  if (typeof renderAccountButton === 'function') renderAccountButton();
   const active = document.querySelector('.screen.active');
   if (!active) return;
   if (active.id === 'screen-log') renderLog();
@@ -189,10 +199,61 @@ const Feedback = {
   }
 };
 
-// Evento sonoro + vibración + anuncio para lector de pantalla
-function notifyEvent(kind, text) {
-  Feedback.beep(kind);
-  Feedback.vibrate(kind === 'done' ? [200, 100, 200, 100, 300] : [140]);
+/* Alarma configurable de los cronómetros.
+ * - Modo "timed": repite el pitido durante prefs.alarmSecs segundos y se corta sola
+ *   (por defecto 3 s: alcanza para escucharlo sin tapar el vertido siguiente, ej. V60).
+ * - Modo "untilStop": sigue sonando hasta que el usuario pausa el cronómetro o toca
+ *   "Silenciar" (con un tope de seguridad de 2 minutos).
+ * Cada aviso nuevo reemplaza al anterior, así los vertidos rápidos no se pisan. */
+const Alarm = {
+  active: false, kind: null, interval: null, timeout: null, startedAt: 0, totalMs: 0,
+  period(kind) { return kind === 'done' ? 1000 : 650; },
+  durationMs() {
+    return prefs.alarmMode === 'untilStop' ? ALARM_MAX_MS : prefs.alarmSecs * 1000;
+  },
+  ring(kind) {
+    Feedback.beep(kind);
+    Feedback.vibrate(kind === 'done' ? [200, 100, 200, 100, 300] : [160, 90, 160]);
+  },
+  start(kind) {
+    this.stop();
+    if (!prefs.sound && !prefs.vibrate) return;
+    this.active = true;
+    this.kind = kind;
+    this.startedAt = Date.now();
+    this.totalMs = this.durationMs();
+    const period = this.period(kind);
+    this.ring(kind);
+    this.interval = setInterval(() => {
+      // no arranca un pitido que termine después del tiempo configurado
+      if (Date.now() - this.startedAt + period * 0.6 > this.totalMs) { this.stop(); return; }
+      this.ring(kind);
+    }, period);
+    this.timeout = setTimeout(() => this.stop(), this.totalMs);
+    this.render();
+  },
+  stop() {
+    clearInterval(this.interval);
+    clearTimeout(this.timeout);
+    this.interval = this.timeout = null;
+    if (this.active && prefs.vibrate && navigator.vibrate) { try { navigator.vibrate(0); } catch (e) {} }
+    this.active = false;
+    this.render();
+  },
+  render() {
+    const b = document.getElementById('alarm-stop');
+    if (!b) return;
+    // el botón "Silenciar" aparece solo si el aviso dura lo suficiente como para necesitarlo
+    b.hidden = !(this.active && this.totalMs > 2000);
+  }
+};
+function stopAlarm() { Alarm.stop(); }
+
+// Evento sonoro + vibración + anuncio para lector de pantalla.
+// opts.once = un solo pitido (avisos que no son de cronómetro, ej. cold brew listo)
+function notifyEvent(kind, text, opts) {
+  if (opts && opts.once) Alarm.ring(kind);
+  else Alarm.start(kind);
   if (text) announce(text);
 }
 
@@ -530,6 +591,7 @@ function guidedPlay() {
   renderGuided();
 }
 function guidedPause() {
+  Alarm.stop();
   if (Guided.running) Guided.baseMs += Date.now() - Guided.anchor;
   Guided.running = false;
   clearInterval(Guided.interval);
@@ -537,6 +599,7 @@ function guidedPause() {
   renderGuided();
 }
 function guidedReset(silent) {
+  Alarm.stop();
   Guided.running = false;
   clearInterval(Guided.interval);
   Guided.baseMs = 0;
@@ -720,7 +783,7 @@ function checkColdBrew() {
   if (!cb.notified && Date.now() >= cb.readyAt) {
     cb.notified = true;
     Store.write('cold', cb);
-    notifyEvent('done', t('cbReadyNotify'));
+    notifyEvent('done', t('cbReadyNotify'), { once: true });
     toast(t('cbReadyNotify'));
     showSystemNotification(t('cbReadyNotify'));
   }
@@ -1436,15 +1499,39 @@ function renderSettingsExt() {
   document.querySelectorAll('[data-temp-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tempUnit === prefs.tempUnit)));
   const wl = document.getElementById('pref-wakelock-note');
   if (wl) wl.hidden = 'wakeLock' in navigator;
+  // Duración del aviso
+  document.querySelectorAll('[data-alarm-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.alarmMode === prefs.alarmMode)));
+  const secsRow = document.getElementById('alarm-secs-row');
+  if (secsRow) secsRow.hidden = prefs.alarmMode !== 'timed';
+  const secs = document.getElementById('pref-alarm-secs');
+  if (secs && document.activeElement !== secs) secs.value = prefs.alarmSecs;
+  const out = document.getElementById('pref-alarm-secs-val');
+  if (out) out.textContent = prefs.alarmSecs + ' s';
+  const note = document.getElementById('alarm-note');
+  if (note) note.textContent = prefs.alarmMode === 'untilStop' ? t('alarmNoteUntil') : t('alarmNoteSecs', { s: prefs.alarmSecs });
+  document.querySelectorAll('[data-alarm-summary]').forEach(el => { el.textContent = alarmSummary(); });
 }
 function setPref(key, value) {
   prefs[key] = value;
   savePrefs();
   renderSettingsExt();
   if (key === 'wakeLock') syncWakeLock();
+  if ((key === 'alarmMode' || key === 'alarmSecs' || key === 'sound' || key === 'vibrate') && Alarm.active) Alarm.stop();
   if (key === 'tempUnit' && state.recipe && document.getElementById('screen-brew').classList.contains('active')) syncDoseWidget();
 }
-function testSound() { Feedback.unlock(); Feedback.beep('phase'); Feedback.vibrate([140]); }
+// "Probar": reproduce el aviso tal como está configurado (tocar de nuevo lo corta)
+function testSound() {
+  Feedback.unlock();
+  if (Alarm.active) { Alarm.stop(); return; }
+  Alarm.start('phase');
+}
+function setAlarmSecs(v) {
+  const n = Math.min(ALARM_SECS_MAX, Math.max(ALARM_SECS_MIN, Math.round(Number(v) || 3)));
+  setPref('alarmSecs', n);
+}
+function alarmSummary() {
+  return prefs.alarmMode === 'untilStop' ? t('alarmSumUntil') : t('alarmSumSecs', { s: prefs.alarmSecs });
+}
 
 /* ===================== 15. ACCESIBILIDAD ===================== */
 const CLICKABLE_DIVS = '.size-option, .intensity-option, .choice-option, .sensory-dot, #logo-home-btn';
@@ -1483,11 +1570,144 @@ function onGlobalKeydown(ev) {
     el.click();
   }
   if (ev.key === 'Escape') {
+    if (Alarm.active) { Alarm.stop(); return; }
     if (typeof Wheel === 'object' && Wheel.fs) { exitWheelFullscreen(); return; }
     const open = document.querySelector('.sheet-overlay.open');
     if (open) { closeSheet(open.id); return; }
     if (document.getElementById('settings-overlay').classList.contains('open')) closeSettings();
   }
+}
+
+/* ===================== 17. INSTALAR LA APP (PWA) ===================== */
+/* - Chrome / Edge / Samsung Internet (Android y compu): evento beforeinstallprompt →
+ *   botón "Instalar ahora" con el diálogo nativo (se captura en el <head> de index.html).
+ * - iPhone / iPad: no existe ese evento; se muestran los pasos de Safari
+ *   (Compartir → "Agregar a inicio"; en iOS 26 el botón Compartir está en el menú "•••").
+ * - El modo sin internet lo da el service worker (sw.js): se activa solo la primera vez
+ *   que se abre la app con conexión, esté instalada o no. */
+const Install = { event: null, installed: false, platform: null, tab: null, offlineReady: null };
+
+function isStandalone() {
+  try {
+    return (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches))
+      || window.navigator.standalone === true;
+  } catch (e) { return false; }
+}
+function detectPlatform() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return 'desktop';
+}
+function initInstall() {
+  Install.platform = detectPlatform();
+  Install.tab = Install.platform;
+  Install.installed = isStandalone();
+  if (window.__bdbInstallEvent) Install.event = window.__bdbInstallEvent;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); Install.event = e; renderInstallUI(); });
+  window.addEventListener('appinstalled', () => {
+    Install.event = null; Install.installed = true; window.__bdbInstallEvent = null;
+    toast(t('installDoneToast'));
+    renderInstallUI();
+  });
+  try {
+    const mq = matchMedia('(display-mode: standalone)');
+    if (mq.addEventListener) mq.addEventListener('change', () => { Install.installed = isStandalone(); renderInstallUI(); });
+  } catch (e) {}
+  checkOfflineReady();
+  renderInstallUI();
+}
+// ¿Ya está la app guardada en el dispositivo para abrirla sin internet?
+async function checkOfflineReady() {
+  try {
+    if (!('serviceWorker' in navigator) || !window.caches) { Install.offlineReady = false; return; }
+    await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(r, 4000))]);
+    const keys = await caches.keys();
+    const appKey = keys.find(k => /^bdb-.*-app$/.test(k));
+    if (!appKey) { Install.offlineReady = false; return; }
+    const cache = await caches.open(appKey);
+    Install.offlineReady = !!(await cache.match('./index.html') || await cache.match('./'));
+  } catch (e) { Install.offlineReady = false; }
+  renderInstallUI();
+}
+function goToInstall() {
+  renderInstall();
+  showScreen('screen-install');
+  if (Install.offlineReady !== true) checkOfflineReady();
+}
+function setInstallTab(tab) { Install.tab = tab; renderInstall(); }
+
+async function promptInstall() {
+  const ev = Install.event;
+  if (!ev) { setInstallTab(Install.platform); const st = document.getElementById('install-steps-card'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  Install.event = null; window.__bdbInstallEvent = null; // el diálogo se puede mostrar una sola vez
+  try {
+    ev.prompt();
+    const choice = await ev.userChoice;
+    if (choice && choice.outcome === 'accepted') Install.installed = true;
+  } catch (e) {}
+  renderInstallUI();
+}
+
+function renderInstallUI() {
+  const card = document.getElementById('strip-install');
+  if (card) card.hidden = Install.installed;
+  const sb = document.getElementById('settings-install-btn');
+  if (sb) sb.hidden = Install.installed && Install.offlineReady === true;
+  if (document.getElementById('screen-install') && document.getElementById('screen-install').classList.contains('active')) renderInstall();
+}
+
+function installStepsHtml(tab) {
+  const steps = {
+    android: ['installAnd1', 'installAnd2', 'installAnd3'],
+    ios: ['installIos1', 'installIos2', 'installIos3', 'installIos4'],
+    desktop: ['installPc1', 'installPc2']
+  }[tab] || [];
+  const note = { android: 'installAndNote', ios: 'installIosNote', desktop: 'installPcNote' }[tab];
+  return `<ol class="install-steps">${steps.map(k => `<li>${t(k)}</li>`).join('')}</ol>
+    ${note ? `<p class="settings-note">${esc(t(note))}</p>` : ''}`;
+}
+
+function renderInstall() {
+  const box = document.getElementById('install-body');
+  if (!box) return;
+  const tabs = [['android', 'installTabAndroid'], ['ios', 'installTabIos'], ['desktop', 'installTabPc']];
+  let status;
+  if (Install.installed) status = `<div class="install-status ok" role="status"><span aria-hidden="true">✅</span><span>${esc(t('installStatusInstalled'))}</span></div>`;
+  else if (Install.event) status = `<div class="install-status ok" role="status"><span aria-hidden="true">📲</span><span>${esc(t('installStatusReady'))}</span></div>`;
+  else status = '';
+  const offline = Install.offlineReady === true
+    ? `<div class="install-status ok" role="status"><span aria-hidden="true">📴</span><span>${esc(t('installOfflineOk'))}</span></div>`
+    : Install.offlineReady === false
+      ? `<div class="install-status" role="status"><span aria-hidden="true">⏳</span><span>${esc(t('installOfflinePending'))}</span></div>`
+      : '';
+  box.innerHTML = `
+    ${status}${offline}
+    ${Install.installed ? '' : `<button type="button" class="next-btn enabled" onclick="promptInstall()">${esc(Install.event ? t('installNowBtn') : t('installHowBtn'))}</button>`}
+    <div class="free-card" style="margin-top:14px;">
+      <div class="free-card-title">${esc(t('installWhyTitle'))}</div>
+      <ul class="install-benefits">
+        <li><span aria-hidden="true">📴</span><span>${esc(t('installWhy1'))}</span></li>
+        <li><span aria-hidden="true">🏠</span><span>${esc(t('installWhy2'))}</span></li>
+        <li><span aria-hidden="true">🔔</span><span>${esc(t('installWhy3'))}</span></li>
+        <li><span aria-hidden="true">🪶</span><span>${esc(t('installWhy4'))}</span></li>
+      </ul>
+    </div>
+    <div class="free-card" id="install-steps-card">
+      <div class="free-card-title">${esc(t('installStepsTitle'))}</div>
+      <div class="seg" role="tablist" aria-label="${esc(t('installStepsTitle'))}">
+        ${tabs.map(([k, lbl]) => `<button type="button" class="seg-btn" role="tab" aria-selected="${Install.tab === k}" onclick="setInstallTab('${k}')">${esc(t(lbl))}</button>`).join('')}
+      </div>
+      ${installStepsHtml(Install.tab)}
+    </div>
+    <div class="free-card">
+      <div class="free-card-title">${esc(t('installOfflineTitle'))}</div>
+      <div class="offline-grid">
+        <div><h4>${esc(t('installOfflineYesTitle'))}</h4><ul>${['installOffYes1', 'installOffYes2', 'installOffYes3', 'installOffYes4'].map(k => `<li>${esc(t(k))}</li>`).join('')}</ul></div>
+        <div><h4>${esc(t('installOfflineNoTitle'))}</h4><ul>${['installOffNo1', 'installOffNo2'].map(k => `<li>${esc(t(k))}</li>`).join('')}</ul></div>
+      </div>
+      <p class="settings-note" style="margin-top:10px;">${esc(t('installOfflineSync'))}</p>
+    </div>`;
 }
 
 /* ===================== 16. ARRANQUE ===================== */
@@ -1520,6 +1740,7 @@ function bootV2() {
   document.addEventListener('click', () => requestAnimationFrame(syncPressedStates));
   window.addEventListener('hashchange', checkShareHash); // link abierto con la app ya cargada
   checkShareHash();
+  initInstall();                                      // apartado "Instalar la app"
   if (typeof initCloud === 'function') initCloud();   // cuentas y comunidad (js/cloud.js)
 }
 

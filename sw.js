@@ -9,7 +9,7 @@
  *
  * Para forzar una actualización completa: subí el número de VERSION.
  */
-const VERSION = 'bdb-v2.2.2';
+const VERSION = 'bdb-v2.3.0';
 const APP_CACHE = `${VERSION}-app`;
 const FONT_CACHE = 'bdb-fonts';
 

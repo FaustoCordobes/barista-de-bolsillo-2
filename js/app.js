@@ -970,6 +970,7 @@
   }
 
   function pauseMiniTimerInternal(){
+    if(typeof Alarm === 'object') Alarm.stop();
     if(miniTimerRunning) miniBaseMs += Date.now() - miniAnchor;
     miniTimerRunning = false;
     clearInterval(miniTimerInterval);
@@ -1167,6 +1168,7 @@
   }
 
   function pauseTimerInternal(){
+    if(typeof Alarm === 'object') Alarm.stop();   // pausar corta el aviso que esté sonando
     if(timerRunning) timerBaseMs += Date.now() - timerAnchor;
     timerRunning = false;
     clearInterval(timerInterval);

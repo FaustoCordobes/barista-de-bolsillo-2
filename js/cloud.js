@@ -20,6 +20,8 @@ const Cloud = {
   feed: { sort: 'popular', brewer: 'all', q: '', page: 0, items: [], liked: new Set(), done: false, loading: false, error: null }
 };
 const PAGE_SIZE = 20;
+// Tablas con prefijo propio: la app comparte el proyecto de Supabase con otras apps
+const T = { profiles: 'bdb_profiles', items: 'bdb_user_items', recipes: 'bdb_public_recipes', likes: 'bdb_recipe_likes' };
 
 function cloudConfig() { return window.BDB_CONFIG_OVERRIDE || (typeof BDB_CONFIG !== 'undefined' ? BDB_CONFIG : {}); }
 function cloudConfigured() { const c = cloudConfig(); return !!(c.supabaseUrl && c.supabaseAnonKey); }
@@ -80,7 +82,11 @@ function refreshCloudScreens() {
 
 async function loadProfile() {
   if (!Cloud.user) return;
-  const { data } = await Cloud.client.from('profiles').select('id, username, display_name').eq('id', Cloud.user.id).maybeSingle();
+  const { data } = await Cloud.client.from(T.profiles).select('id, username, display_name').eq('id', Cloud.user.id).maybeSingle();
+  if (!data) {
+    // Cuenta creada en otra app del mismo proyecto: se crea el perfil de Barista acá
+    await Cloud.client.from(T.profiles).insert({ id: Cloud.user.id }).then(() => {}, () => {});
+  }
   Cloud.profile = data || { id: Cloud.user.id, username: null };
 }
 
@@ -107,6 +113,25 @@ function renderAccountButton() {
     b.textContent = '👤';
     b.classList.remove('in');
     b.setAttribute('aria-label', t('accountBtnOut'));
+  }
+  renderAccountStrip();
+}
+// Tarjeta de cuenta arriba del inicio: invita a entrar o muestra con quién estás conectado
+function renderAccountStrip() {
+  const card = document.getElementById('strip-account');
+  if (!card) return;
+  card.hidden = !cloudConfigured();
+  const title = document.getElementById('strip-account-title');
+  const sub = document.getElementById('strip-account-sub');
+  if (!title || !sub) return;
+  if (Cloud.user) {
+    card.classList.add('in');
+    title.textContent = t('stripInTitle', { name: userLabel() });
+    sub.textContent = t('stripInSub');
+  } else {
+    card.classList.remove('in');
+    title.textContent = t('stripLoginTitle');
+    sub.textContent = t('stripLoginSub');
   }
 }
 
@@ -236,10 +261,10 @@ async function submitAuth(ev) {
     if (Cloud.authMode === 'signup') {
       const username = document.getElementById('auth-username').value.trim();
       if (!USERNAME_RE.test(username)) { authMsg(t('authUsernameHint')); return; }
-      const { data: taken } = await Cloud.client.from('profiles').select('id').eq('username', username).maybeSingle();
+      const { data: taken } = await Cloud.client.from(T.profiles).select('id').eq('username', username).maybeSingle();
       if (taken) { authMsg(t('errUsernameTaken')); return; }
       const { data, error } = await Cloud.client.auth.signUp({
-        email, password, options: { data: { username, display_name: username }, emailRedirectTo: siteUrl() }
+        email, password, options: { data: { username, display_name: username, app: 'barista-de-bolsillo' }, emailRedirectTo: siteUrl() }
       });
       if (error) { authMsg(friendlyAuthError(error)); return; }
       if (!data.session) {
@@ -288,7 +313,7 @@ async function saveUsername(ev) {
   ev.preventDefault();
   const username = document.getElementById('acc-username').value.trim();
   if (!USERNAME_RE.test(username)) { authMsg(t('authUsernameHint')); return; }
-  const { error } = await Cloud.client.from('profiles').update({ username, display_name: username }).eq('id', Cloud.user.id);
+  const { error } = await Cloud.client.from(T.profiles).update({ username, display_name: username }).eq('id', Cloud.user.id);
   if (error) { authMsg(friendlyAuthError(error)); return; }
   Cloud.profile = Object.assign({}, Cloud.profile, { username });
   renderAccountButton();
@@ -318,7 +343,7 @@ async function signOut(clearLocal) {
 async function deleteAccount() {
   if (!window.confirm(t('accountDeleteConfirm'))) return;
   const uid = Cloud.user.id;
-  const { error } = await Cloud.client.rpc('delete_my_account');
+  const { error } = await Cloud.client.rpc('bdb_delete_my_account');
   if (error) { toast(friendlyAuthError(error)); return; }
   // Lo publicado se borró en cascada: se limpian las marcas locales
   savedRecipes.forEach(r => { delete r.publicId; });
@@ -362,7 +387,7 @@ function scheduleSync(delay) {
 async function fetchAllRemote() {
   const rows = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await Cloud.client.from('user_items')
+    const { data, error } = await Cloud.client.from(T.items)
       .select('kind, client_id, data, deleted, updated_at')
       .order('client_id', { ascending: true })
       .range(from, from + 999);
@@ -400,7 +425,7 @@ async function syncNow(manual) {
     plan.push.forEach(key => { const [kind, id] = split(key); upserts.push({ user_id: uid, kind, client_id: id, data: local[key], deleted: false, updated_at: now }); });
     plan.pushDelete.forEach(key => { const [kind, id] = split(key); upserts.push({ user_id: uid, kind, client_id: id, data: {}, deleted: true, updated_at: now }); });
     for (let i = 0; i < upserts.length; i += 200) {
-      const { error } = await Cloud.client.from('user_items').upsert(upserts.slice(i, i + 200), { onConflict: 'user_id,kind,client_id' });
+      const { error } = await Cloud.client.from(T.items).upsert(upserts.slice(i, i + 200), { onConflict: 'user_id,kind,client_id' });
       if (error) throw error;
     }
 
@@ -409,7 +434,7 @@ async function syncNow(manual) {
       const [kind] = split(key);
       const rec = local[key];
       if (kind === 'recipe' && rec.publicId) {
-        await Cloud.client.from('public_recipes').update({
+        await Cloud.client.from(T.recipes).update({
           title: publicTitle(rec), brewer: rec.brewer, data: publicData(rec), updated_at: now
         }).eq('id', rec.publicId);
       }
@@ -500,12 +525,12 @@ async function publishRecipe(id) {
   const rec = savedRecipes.find(r => r.id === id);
   if (!rec) return;
   if (!Cloud.profile || !Cloud.profile.username) { toast(t('publishNeedUsername'), { action: { label: t('accountTitle'), fn: goToAccount } }); return; }
-  const { data, error } = await Cloud.client.from('public_recipes')
+  const { data, error } = await Cloud.client.from(T.recipes)
     .insert({ user_id: Cloud.user.id, client_id: id, title: publicTitle(rec), brewer: rec.brewer, data: publicData(rec) })
     .select('id').single();
   if (error) {
     // Ya estaba publicada (p. ej. desde otro dispositivo): se recupera su id
-    const { data: existing } = await Cloud.client.from('public_recipes').select('id').eq('user_id', Cloud.user.id).eq('client_id', id).maybeSingle();
+    const { data: existing } = await Cloud.client.from(T.recipes).select('id').eq('user_id', Cloud.user.id).eq('client_id', id).maybeSingle();
     if (!existing) { toast(friendlyAuthError(error)); return; }
     rec.publicId = existing.id;
   } else {
@@ -521,7 +546,7 @@ async function unpublishRecipe(id) {
   if (!rec || !rec.publicId) return;
   if (!requireLogin('loginToPublish')) return;
   if (!window.confirm(t('unpublishConfirm'))) return;
-  const { error } = await Cloud.client.from('public_recipes').delete().eq('id', rec.publicId);
+  const { error } = await Cloud.client.from(T.recipes).delete().eq('id', rec.publicId);
   if (error) { toast(friendlyAuthError(error)); return; }
   delete rec.publicId;
   persistSavedRecipes();
@@ -538,7 +563,7 @@ async function checkPublicRecipeParam() {
   if (!pid || !/^[0-9a-f-]{36}$/.test(pid)) return;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   if (!Cloud.client) return;
-  const { data, error } = await Cloud.client.from('public_recipes').select('id, title, brewer, data, profiles(username)').eq('id', pid).maybeSingle();
+  const { data, error } = await Cloud.client.from(T.recipes).select('id, title, brewer, data, profiles:bdb_profiles(username)').eq('id', pid).maybeSingle();
   if (error || !data) { toast(t('shareInvalid')); return; }
   const clean = BL.sanitizeRecipe(Object.assign({}, data.data, { id: Date.now() }));
   if (!clean) { toast(t('shareInvalid')); return; }
@@ -576,7 +601,7 @@ async function loadCommunity(reset) {
   if (!navigator.onLine) { f.error = 'offline'; renderCommunity(); return; }
   f.loading = true; renderCommunity();
   try {
-    let q = Cloud.client.from('public_recipes').select('id, user_id, title, brewer, data, likes_count, created_at, profiles(username)');
+    let q = Cloud.client.from(T.recipes).select('id, user_id, title, brewer, data, likes_count, created_at, profiles:bdb_profiles(username)');
     if (f.brewer !== 'all') q = q.eq('brewer', f.brewer);
     if (f.q) q = q.ilike('title', '%' + f.q.replace(/[%_\\]/g, (c) => '\\' + c) + '%');
     q = f.sort === 'popular'
@@ -589,7 +614,7 @@ async function loadCommunity(reset) {
     f.done = data.length < PAGE_SIZE;
     f.page += 1;
     if (Cloud.user && data.length) {
-      const { data: likes } = await Cloud.client.from('recipe_likes').select('recipe_id').in('recipe_id', data.map(d => d.id));
+      const { data: likes } = await Cloud.client.from(T.likes).select('recipe_id').in('recipe_id', data.map(d => d.id));
       (likes || []).forEach(l => f.liked.add(l.recipe_id));
     }
   } catch (e) {
@@ -657,8 +682,8 @@ async function toggleLike(id) {
   else { f.liked.add(id); item.likes_count += 1; }
   renderCommunity();
   const { error } = liked
-    ? await Cloud.client.from('recipe_likes').delete().eq('recipe_id', id).eq('user_id', Cloud.user.id)
-    : await Cloud.client.from('recipe_likes').insert({ user_id: Cloud.user.id, recipe_id: id });
+    ? await Cloud.client.from(T.likes).delete().eq('recipe_id', id).eq('user_id', Cloud.user.id)
+    : await Cloud.client.from(T.likes).insert({ user_id: Cloud.user.id, recipe_id: id });
   if (error && !(String(error.code) === '23505')) {
     if (liked) { f.liked.add(id); item.likes_count += 1; } else { f.liked.delete(id); item.likes_count = Math.max(0, item.likes_count - 1); }
     renderCommunity();

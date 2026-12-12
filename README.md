@@ -58,6 +58,8 @@ node tests/check-i18n.mjs         # traducciones completas
 | **Rueda de sabores y cata** (v2.1): rueda interactiva de 3 anillos con zoom, ficha de cada sabor (qué es, cómo reconocerlo, intensidad 1–15), buscador, pantalla completa y teclado; hoja de cata con 8 atributos, gráfico radar, puntaje y notas; Mis catas (editar, borrar con deshacer); opción de guardarla también en la bitácora | Inicio (debajo de Mi café ideal) y Paso 4 → Perfil sensorial |
 | Exportar / importar copia de seguridad (JSON validado, incluye catas) | ⚙️ Ajustes |
 | Sonido (volumen), vibración, pantalla encendida, °C/°F | ⚙️ Ajustes |
+| **Avisos configurables** (v2.3): cada aviso suena *N segundos* (1–15, por defecto 3) y se corta solo, o *hasta que pauses* (con botón grande «Silenciar aviso» y tope de 2 min). Pausar o reiniciar lo corta; un aviso nuevo reemplaza al anterior (vertidos rápidos del V60) | ⚙️ Ajustes · chip «🔔 Aviso» en el paso a paso y en el cronómetro libre |
+| **Instalar la app** (v2.3): botón «Instalar ahora» en Chrome/Edge/Samsung (`beforeinstallprompt`), pasos para iPhone (Safari → Compartir → Agregar a inicio; en iOS 26 dentro de «•••») y computadora, estado «lista para usar sin internet» y qué funciona offline | Primera tarjeta del inicio · ⚙️ Ajustes |
 
 ## Bugs corregidos de la versión anterior
 
@@ -81,17 +83,17 @@ node tests/check-i18n.mjs         # traducciones completas
 - **Comunidad:** desde *Mi café ideal* → 🌍 Publicar. Las recetas públicas se ven en *Comunidad* (populares / recientes, filtro por método, búsqueda), con ❤️, Guardar, Preparar y link corto `?receta=<id>`.
 - Sin `js/config.js` completo, todo esto queda oculto y la app funciona como antes.
 
-### Cómo activarlo
-1. En supabase.com (con tu cuenta) creá un proyecto `barista-de-bolsillo`.
-2. **SQL Editor** → pegá `supabase/schema.sql` → *Run*. Crea las tablas con seguridad RLS.
-3. **Authentication → URL Configuration:** *Site URL* = `https://barista-de-bolsillo.vercel.app` y agregalo en *Redirect URLs*.
-4. **Project Settings → API:** copiá *Project URL* y la *anon / publishable key* en `js/config.js`. Nunca uses la `service_role`.
-5. Subí `VERSION` en `sw.js` y publicá.
+### Cómo está activado (v2.3)
+- Proyecto de Supabase **cazadordecartasTCG** (cuenta faucordobes, org «su libreta online»), compartido con Cazacartas. Todo lo de esta app lleva el prefijo **`bdb_`** (tablas, funciones, triggers, índices), así no se cruza con las tablas de Cazacartas.
+- El trigger de registro solo crea perfil para cuentas creadas desde Barista de Bolsillo (`app: 'barista-de-bolsillo'` en los metadatos). Si alguien entra con una cuenta de Cazacartas, la app le crea el perfil sola.
+- «Eliminar cuenta» borra todos los datos de Barista; el usuario de acceso se borra solo si la cuenta se creó desde Barista (nunca una de Cazacartas).
+- **Authentication → URL Configuration:** se agregó `https://barista-de-bolsillo.vercel.app/**` a *Redirect URLs* (el *Site URL* sigue siendo el de Cazacartas; la app manda su propia dirección en cada mail).
+- `js/config.js` tiene la *Project URL* y la *publishable key* (pública por diseño; la seguridad la dan las reglas RLS). Nunca uses la *secret key*.
 
-> **Mails:** el servidor de mail gratuito de Supabase tiene un límite bajo de envíos por hora (confirmaciones y recuperación de contraseña). Para uso real, configurá un SMTP propio (Authentication → Emails → SMTP), o desactivá "Confirm email" mientras probás.
+> **Mails:** el servidor de mail gratuito de Supabase solo entrega a los miembros del equipo del proyecto y a 2 mails por hora. Para que cualquiera pueda confirmar su cuenta o recuperar la contraseña hace falta un SMTP propio (Authentication → Emails → SMTP, por ejemplo Brevo o Resend), o desactivar «Confirm email» (afecta también a Cazacartas).
 
 ### Pruebas
-- `supabase/schema.sql` se probó sobre Postgres (PGlite): 24/24 reglas de seguridad (aislamiento entre usuarios, recetas públicas de solo lectura, contador de me gusta protegido, borrado en cascada).
+- `supabase/schema.sql` se probó sobre Postgres (PGlite): 29/29 reglas de seguridad (aislamiento entre usuarios, recetas públicas de solo lectura, contador de me gusta protegido, borrado en cascada, convivencia con cuentas de otra app del proyecto).
 - E2E con Supabase simulado y dos dispositivos: 43/43 (registro, sincronización en ambos sentidos, borrados, publicar, me gusta, link público, eliminar cuenta, 3 idiomas, accesibilidad).
 
 ## Datos guardados y migración
