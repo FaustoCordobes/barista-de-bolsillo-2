@@ -1660,6 +1660,18 @@
 
   // Registro del service worker (necesario para que la PWA funcione offline)
   if('serviceWorker' in navigator){
+    // Cuando se publica una versión nueva, el service worker nuevo toma el control:
+    // se recarga UNA vez para no mezclar HTML nuevo con JS viejo (nunca con un cronómetro andando).
+    const hadController = !!navigator.serviceWorker.controller;
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if(!hadController || swReloaded) return;
+      const busy = (typeof timerRunning !== 'undefined' && timerRunning) || (typeof miniTimerRunning !== 'undefined' && miniTimerRunning)
+        || (typeof Guided === 'object' && Guided.running);
+      if(busy) return;
+      swReloaded = true;
+      location.reload();
+    });
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(err => {
         console.log('No se pudo registrar el service worker:', err);
