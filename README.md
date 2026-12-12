@@ -59,6 +59,7 @@ node tests/check-i18n.mjs         # traducciones completas
 | Exportar / importar copia de seguridad (JSON validado, incluye catas) | ⚙️ Ajustes |
 | Sonido (volumen), vibración, pantalla encendida, °C/°F | ⚙️ Ajustes |
 | **Avisos configurables** (v2.3): cada aviso suena *N segundos* (1–15, por defecto 3) y se corta solo, o *hasta que pauses* (con botón grande «Silenciar aviso» y tope de 2 min). Pausar o reiniciar lo corta; un aviso nuevo reemplaza al anterior (vertidos rápidos del V60) | ⚙️ Ajustes · chip «🔔 Aviso» en el paso a paso y en el cronómetro libre |
+| **Preparación para competencias** (v2.4, siempre en español): 7 fichas de fábrica (Brew Boot Camp Patagonia 2026 y World Brewers Cup, Barista, Latte Art, Cup Tasters, Cezve/Ibrik y Coffee in Good Spirits 2026, más las reglas generales WCC 2027) con tiempos, bebidas, volumen mínimo, TDS, agua, equipos (traer / opcional / prohibido), puntaje y descalificaciones; armado paso a paso (competencia → café → receta → equipos → agua → presentación → ensayos → revisión) que marca en vivo lo que cumple o falta según el reglamento; ensayo con los tiempos oficiales (avisos 5/3/1 min y 30 s, penalización en vivo, límite de descalificación); **subir cualquier reglamento en PDF o texto**: se lee en el celular (PDF.js), detecta tiempos por servicio, volúmenes, TDS, penalizaciones, agua, listas y reglas que descalifican, arma la ficha con el texto completo buscable, permite corregir lo detectado y traducir al español (Translator API de Chrome cuando está disponible; si no, glosario para los títulos) | Inicio → Preparación para competencias |
 | **Instalar la app** (v2.3): botón «Instalar ahora» en Chrome/Edge/Samsung (`beforeinstallprompt`), pasos para iPhone (Safari → Compartir → Agregar a inicio; en iOS 26 dentro de «•••») y computadora, estado «lista para usar sin internet» y qué funciona offline | Primera tarjeta del inicio · ⚙️ Ajustes |
 
 ## Bugs corregidos de la versión anterior
@@ -93,6 +94,7 @@ node tests/check-i18n.mjs         # traducciones completas
 > **Mails:** el servidor de mail gratuito de Supabase solo entrega a los miembros del equipo del proyecto y a 2 mails por hora. Para que cualquiera pueda confirmar su cuenta o recuperar la contraseña hace falta un SMTP propio (Authentication → Emails → SMTP, por ejemplo Brevo o Resend), o desactivar «Confirm email» (afecta también a Cazacartas).
 
 ### Pruebas
+- `tests/rules.test.mjs`: lector de reglamentos (español e inglés), revisor de la preparación, penalizaciones y fichas de fábrica — 33/33.
 - `supabase/schema.sql` se probó sobre Postgres (PGlite): 29/29 reglas de seguridad (aislamiento entre usuarios, recetas públicas de solo lectura, contador de me gusta protegido, borrado en cascada, convivencia con cuentas de otra app del proyecto).
 - E2E con Supabase simulado y dos dispositivos: 43/43 (registro, sincronización en ambos sentidos, borrados, publicar, me gusta, link público, eliminar cuenta, 3 idiomas, accesibilidad).
 

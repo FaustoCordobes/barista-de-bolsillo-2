@@ -9,6 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 const appJs = readFileSync(join(root, 'js/app.js'), 'utf8');
 const features = readFileSync(join(root, 'js/features.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/wheel.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/cloud.js'), 'utf8');
+const rulesJs = readFileSync(join(root, 'js/rules.js'), 'utf8');
 
 const ctx = vm.createContext({});
 // I18N original (script principal js/app.js)
@@ -27,6 +28,26 @@ for (const lang of ['es', 'en', 'pt']) {
 }
 
 const problems = [];
+// Competencias (siempre en español): todo texto usado en js/comps.js y js/rules.js debe existir en CMP_ES
+{
+  const compsJs = readFileSync(join(root, 'js/comps.js'), 'utf8');
+  const rulesSrc = readFileSync(join(root, 'js/rules.js'), 'utf8');
+  vm.runInContext(compsJs.slice(compsJs.indexOf('const CMP_ES = {'), compsJs.indexOf('function tEs(')) + '\nthis.__CMP = CMP_ES;', ctx);
+  const CMP = ctx.__CMP;
+  const need = new Set();
+  for (const m of compsJs.matchAll(/\btEs\('([A-Za-z0-9_]+)'\s*[,)]/g)) need.add(m[1]);
+  for (const m of compsJs.matchAll(/'(cmp[A-Z][A-Za-z]+)'/g)) need.add(m[1]);
+  for (const m of rulesSrc.matchAll(/'(ck[A-Z][A-Za-z]+)'/g)) need.add(m[1]);
+  ['brewers', 'barista', 'latte', 'tasters', 'ibrik', 'spirits', 'aeropress', 'roasting', 'general', 'other'].forEach(k => need.add('cmpKind_' + k));
+  ['es', 'en', 'pt'].forEach(k => need.add('cmpLang_' + k));
+  ['washed', 'natural', 'honey', 'anaerobic', 'other'].forEach(k => need.add('cmpProc_' + k));
+  ['comp', 'coffee', 'recipe', 'equip', 'water', 'script', 'practice', 'review'].forEach(k => need.add('cmpStep_' + k));
+  ['aroma', 'flavor', 'aftertaste', 'acidity', 'sweetness', 'body'].forEach(k => { need.add('cmpDesc_' + k); need.add('cmpDescPh_' + k); });
+  for (const k of need) if (!(k in CMP)) problems.push(`competencias: falta CMP_ES.${k}`);
+  vm.runInContext(readFileSync(join(root, 'js/competitions.js'), 'utf8') + '\nthis.__COMPS = COMPS;', ctx);
+  const walk = (o, path) => { if (!o || typeof o !== 'object') return; if ('es' in o) { if (!o.es) problems.push('competencias: falta texto en ' + path); return; } for (const k of Object.keys(o)) walk(o[k], path + '.' + k); };
+  ctx.__COMPS.LIST.forEach(c => walk(c, c.id)); walk(ctx.__COMPS.GENERAL, 'general');
+}
 const LANGS = ['es', 'en', 'pt'];
 
 // 1) Mismas claves en los 3 idiomas, sección por sección
@@ -69,7 +90,6 @@ phaseKeys.forEach(k => { used.add(`phase_${k}_name`); used.add(`phase_${k}_hint`
 ['early', 'fast', 'slow', 'window'].forEach(s => used.add('espVerdict_' + s));
 Object.keys(BDATA.RECIPE_RECOMMENDATIONS).forEach(o => { used.add('origin_' + o); used.add('originWhy_' + o); });
 ['amtPoint1', 'amtPointHalf', 'amtPointQuarter'].forEach(k => used.add(k));
-
 for (const key of used) for (const l of LANGS) {
   if (!(key in I18N[l].ui)) problems.push(`[${l}] clave usada pero no definida: ui.${key}`);
 }

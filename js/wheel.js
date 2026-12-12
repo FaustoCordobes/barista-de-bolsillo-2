@@ -33,7 +33,7 @@ const isSelected = (id) => !!(cataDraft && cataDraft.flavors.some(f => f.id === 
 // source: 'home' (inicio) | 'brew' (desde el perfil sensorial del Paso 4)
 function openWheel(source) {
   if (!cataDraft) cataDraft = newCataDraft();
-  Wheel.returnTo = source === 'brew' ? 'screen-brew' : 'screen-brewer';
+  Wheel.returnTo = source === 'brew' ? 'screen-brew' : source === 'comp' ? 'screen-comp-plan' : 'screen-brewer';
   if (source === 'brew' && !cataDraft.id) {
     const v = (id) => (document.getElementById(id) ? document.getElementById(id).value.trim() : '');
     cataDraft.coffeeName = cataDraft.coffeeName || v('sensory-coffee-name');

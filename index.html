@@ -1030,6 +1030,93 @@
   .strip-txt span{ font-size:13px; color:var(--ink-soft); line-height:1.35; }
   .strip-card.in{ background:var(--bg-soft); color:var(--text-main); border-color:var(--line); box-shadow:none; }
   .strip-card.in .strip-txt span{ color:var(--text-soft); }
+  /* Competencias */
+  .cmp-intro{ color:var(--text-soft); font-size:14.5px; line-height:1.5; margin:0 0 14px; }
+  .cmp-plan{ background:var(--paper); color:var(--ink); border-radius:var(--radius-m); padding:14px; margin-bottom:12px; box-shadow:var(--shadow); }
+  .cmp-plan-head, .cmp-head{ display:flex; gap:12px; align-items:center; margin-bottom:10px; }
+  .cmp-plan-name{ font-family:'Fraunces',serif; font-weight:600; font-size:16px; }
+  .cmp-plan-sub{ font-size:13px; color:var(--ink-soft); line-height:1.4; }
+  .cmp-head .cmp-plan-sub{ color:var(--text-soft); }
+  .cmp-plan-meta{ font-size:12px; color:var(--ink-soft); margin:6px 0 10px; font-family:'IBM Plex Mono',monospace; }
+  .cmp-ico{ font-size:24px; flex-shrink:0; }
+  .cmp-ico.big{ font-size:36px; }
+  .cmp-title{ font-family:'Fraunces',serif; font-size:22px; line-height:1.2; color:var(--text-main); margin:0 0 4px; }
+  .cmp-rules{ display:grid; grid-template-columns:1fr; gap:8px; margin:12px 0; }
+  .cmp-rule{ display:flex; align-items:center; gap:12px; min-height:58px; padding:10px 14px; border-radius:var(--radius-m); background:var(--bg-soft); border:1px solid var(--line); color:var(--text-main); text-align:left; cursor:pointer; font-family:'Work Sans',sans-serif; }
+  .cmp-rule:hover, .cmp-rule:focus-visible{ border-color:var(--amber); }
+  .cmp-rule-txt{ display:flex; flex-direction:column; flex:1; gap:2px; }
+  .cmp-rule-txt b{ font-size:15px; }
+  .cmp-rule-txt span{ font-size:12.5px; color:var(--text-soft); }
+  .cmp-badge{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; padding:3px 8px; border-radius:20px; border:1px solid var(--line); color:var(--text-soft); white-space:nowrap; }
+  .cmp-badge.cmp-world{ border-color:var(--amber); color:var(--amber-ink); }
+  .cmp-badge.cmp-import{ border-color:#8A9AAE; }
+  .cmp-plan .cmp-badge, .free-card .cmp-badge{ color:var(--ink-soft); }
+  .cmp-disclaimer, .cmp-source{ font-size:12px; color:var(--text-soft); line-height:1.5; margin:14px 0; }
+  .cmp-source a, .cmp-link{ color:var(--amber-ink); }
+  .cmp-tabs{ margin:6px 0 14px; }
+  .cmp-summary{ color:var(--text-main); font-size:15px; line-height:1.55; }
+  .cmp-note{ background:var(--bg-soft); border:1px dashed var(--line); border-radius:12px; padding:10px 12px; font-size:13.5px; color:var(--text-main); margin:0 0 14px; line-height:1.5; }
+  .free-card .cmp-note{ color:var(--ink); background:var(--paper-dim); }
+  .cmp-facts{ display:grid; grid-template-columns:repeat(auto-fill, minmax(130px,1fr)); gap:8px; margin:0 0 12px; }
+  .cmp-fact{ background:var(--paper-dim); border-radius:12px; padding:8px 10px; display:flex; flex-direction:column; gap:2px; color:var(--ink); }
+  .cmp-fact span{ font-size:11.5px; color:var(--ink-soft); }
+  .cmp-fact b{ font-family:'IBM Plex Mono',monospace; font-size:15px; font-weight:500; }
+  .cmp-fact.warn b{ color:#8A3A1E; }
+  .cmp-p{ font-size:14px; line-height:1.5; margin:8px 0; }
+  .free-card .cmp-p{ color:var(--ink); }
+  .cmp-list{ margin:4px 0 10px; padding-left:20px; font-size:14px; line-height:1.5; display:flex; flex-direction:column; gap:6px; }
+  .cmp-list.bad li::marker{ color:#A4362A; }
+  .cmp-forbidden .free-card-title, .cmp-forbidden-box b{ color:#8A3A1E; }
+  .cmp-forbidden-box{ margin-top:12px; padding:10px 12px; border-radius:12px; background:rgba(164,54,42,0.08); border:1px solid rgba(164,54,42,0.35); font-size:13.5px; }
+  .cmp-table{ width:100%; border-collapse:collapse; font-size:14px; }
+  .cmp-table th, .cmp-table td{ text-align:left; padding:7px 4px; border-bottom:1px solid rgba(42,27,15,0.12); }
+  .cmp-table th{ font-weight:500; color:var(--ink-soft); }
+  .cmp-table td{ font-family:'IBM Plex Mono',monospace; }
+  .cmp-general summary{ cursor:pointer; margin:0; }
+  .cmp-general[open] summary{ margin-bottom:12px; }
+  .cmp-section{ background:var(--bg-soft); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; color:var(--text-main); }
+  .cmp-section summary{ cursor:pointer; font-weight:600; font-size:14.5px; }
+  .cmp-section-text{ font-size:14px; line-height:1.6; margin-top:8px; color:var(--text-main); white-space:normal; }
+  .cmp-section mark, .cmp-section-text mark{ background:var(--amber); color:#0E0702; border-radius:3px; }
+  .cmp-steps{ display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:10px; scrollbar-width:thin; }
+  .cmp-step{ flex-shrink:0; min-height:40px; padding:6px 12px; border-radius:20px; border:1px solid var(--line); background:var(--bg-soft); color:var(--text-main); font-family:'Work Sans',sans-serif; font-size:13px; cursor:pointer; }
+  .cmp-step.on{ background:var(--amber); border-color:var(--amber); color:#0E0702; font-weight:600; }
+  .cmp-step.off{ opacity:0.55; }
+  .cmp-step-card{ margin-top:12px; }
+  .cmp-hint{ font-size:11.5px; color:var(--ink-soft); }
+  .cmp-live{ margin-top:12px; display:flex; flex-direction:column; gap:6px; }
+  .cmp-check{ font-size:13.5px; line-height:1.45; padding:8px 10px; border-radius:10px; background:var(--paper-dim); color:var(--ink); }
+  .cmp-check.bad{ background:rgba(164,54,42,0.12); }
+  .cmp-check.warn{ background:rgba(201,140,40,0.16); }
+  .cmp-check.ok{ background:rgba(110,122,76,0.16); }
+  .cmp-big{ font-family:'Fraunces',serif; font-size:20px; margin:0 0 10px; }
+  .cmp-eq-list{ list-style:none; padding:0; margin:10px 0; display:flex; flex-direction:column; gap:6px; }
+  .cmp-eq{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border-radius:10px; background:var(--paper-dim); }
+  .cmp-eq label{ display:flex; align-items:center; gap:10px; min-height:40px; font-size:14px; flex:1; cursor:pointer; }
+  .cmp-eq input{ width:22px; height:22px; accent-color:var(--amber); flex-shrink:0; }
+  .cmp-eq.on label span{ text-decoration:none; font-weight:600; }
+  .cmp-eq-tags{ display:flex; gap:4px; align-items:center; flex-shrink:0; }
+  .cmp-tag{ font-size:11px; padding:4px 8px; border-radius:20px; border:1px solid rgba(42,27,15,0.2); background:transparent; color:var(--ink-soft); font-family:'Work Sans',sans-serif; }
+  button.cmp-tag{ min-width:34px; min-height:34px; cursor:pointer; }
+  .cmp-tag.req{ border-color:var(--amber); color:#6B3B12; }
+  .cmp-tag.elec.on{ background:#F3D58A; border-color:#B88A1F; color:#2A1B0F; }
+  .cmp-runs{ list-style:none; padding:0; margin:12px 0 0; display:flex; flex-direction:column; gap:8px; font-size:13.5px; }
+  .cmp-runs li{ background:var(--paper-dim); border-radius:10px; padding:8px 10px; }
+  .bad{ color:#A4362A; }
+  .cmp-practice-card{ text-align:center; }
+  .cmp-practice-card.over{ border-color:#A4362A !important; background:#F6E3DC; }
+  .cmp-clock{ font-family:'IBM Plex Mono',monospace; font-size:64px; line-height:1.1; color:var(--ink); margin:8px 0 4px; }
+  .cmp-practice-controls{ display:flex; flex-direction:column; gap:10px; margin:12px 0; }
+  .guided-play.stop{ background:#A4362A; color:#fff; }
+  .cmp-result{ border-radius:14px; padding:12px 14px; background:var(--bg-soft); border:1px solid var(--line); color:var(--text-main); display:flex; flex-direction:column; gap:4px; font-size:15px; }
+  .cmp-result.bad{ border-color:#A4362A; } .cmp-result.warn{ border-color:#C98C28; } .cmp-result.ok{ border-color:var(--olive); }
+  .link-btn.danger{ color:#C0533F; }
+  .mini-btn.ghost{ background:transparent; }
+  .next-btn.small{ min-height:44px; padding:8px 16px; font-size:14px; width:auto; }
+  .cmp-edit-svc{ border:1px solid #d8c9ab; border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .cmp-plan .btn-row, #screen-comp-plan .btn-row, #screen-comp-rules .btn-row{ flex-wrap:wrap; }
+  .cmp-edit-svc legend{ padding:0 6px; font-weight:600; color:var(--ink); }
+
   /* Pantalla Instalar */
   .install-h{ font-family:'Fraunces',serif; font-weight:700; font-size:24px; line-height:1.2; color:var(--text-main); margin:4px 0 14px; }
   .install-status{ display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:12px; margin-bottom:12px; font-size:14px; line-height:1.45; background:var(--bg-soft); border:1px solid var(--line); color:var(--text-main); }
@@ -1047,7 +1134,7 @@
   .cb-status{ font-size:13.5px; color:var(--text-soft); margin-bottom:8px; line-height:1.4; }
 
   /* Modo paso a paso: se oculta el encabezado para que el cronómetro quede arriba (manos mojadas) */
-  #app:has(#screen-guided.active) > header{ display:none; }
+  #app:has(#screen-guided.active) > header, #app:has(#screen-comp-practice.active) > header{ display:none; }
   .guided-card{ background:var(--paper); color:var(--ink); border-radius:var(--radius-l); padding:20px; box-shadow:var(--shadow); border:3px solid transparent; transition:border-color .3s ease, background-color .3s ease; }
   .guided-card[data-type="bloom"]{ border-color:var(--olive); }
   .guided-card[data-type="pour"]{ border-color:var(--amber); }
@@ -1550,6 +1637,18 @@
         </div>
       </button>
 
+      <button class="brewer-card wide-card" data-brewer="comps" lang="es" onclick="goToComps()">
+        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M15 8 H33 V18 C33 24 29 28 24 28 C19 28 15 24 15 18 Z" stroke="#2A1B0F" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M15 11 H9 C9 17 12 20 15.5 20 M33 11 H39 C39 17 36 20 32.5 20" stroke="#2A1B0F" stroke-width="2" stroke-linecap="round"/>
+          <path d="M24 28 V34 M17 40 H31 L29 34 H19 Z" stroke="#2A1B0F" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="brewer-name">Preparación para competencias</div>
+          <div class="brewer-sub">Armá paso a paso tu café, receta y equipos, ensayá con los tiempos oficiales y subí cualquier reglamento.</div>
+        </div>
+      </button>
+
     </div>
 
     <!-- v2: accesos rápidos -->
@@ -1948,6 +2047,31 @@
     <button type="button" class="go-free-btn" onclick="guidedToSchedule()" data-i18n="guidedToSchedule">Editar como cronograma libre →</button>
   </section>
 
+  <!-- ================= PREPARACIÓN PARA COMPETENCIAS ================= -->
+  <section id="screen-comps" class="screen" lang="es" aria-labelledby="comps-title">
+    <button type="button" class="back-btn" onclick="showScreen('screen-brewer')">← Volver al inicio</button>
+    <div class="step-label">🏆 COMPETENCIAS</div>
+    <h2 class="install-h" id="comps-title">Preparación para torneos de baristas</h2>
+    <div id="comps-body"></div>
+  </section>
+
+  <section id="screen-comp-rules" class="screen" lang="es">
+    <button type="button" class="back-btn" onclick="goToComps()">← Competencias</button>
+    <div id="comp-rules-body"></div>
+  </section>
+
+  <section id="screen-comp-plan" class="screen" lang="es" aria-labelledby="comp-plan-title">
+    <button type="button" class="back-btn" onclick="goToComps()">← Competencias</button>
+    <div class="step-label" id="comp-plan-title">MI PREPARACIÓN</div>
+    <div id="comp-plan-body"></div>
+  </section>
+
+  <section id="screen-comp-practice" class="screen" lang="es" aria-labelledby="comp-practice-title">
+    <button type="button" class="back-btn" onclick="exitPractice()">← Volver</button>
+    <div class="step-label" id="comp-practice-title">⏱ ENSAYO CON TIEMPOS OFICIALES</div>
+    <div id="comp-practice-body"></div>
+  </section>
+
   <!-- ================= INSTALAR LA APP ================= -->
   <section id="screen-install" class="screen" aria-labelledby="install-title">
     <button type="button" class="back-btn" onclick="showScreen('screen-brewer')" data-i18n="backVolverInicio">← Volver al inicio</button>
@@ -2279,9 +2403,16 @@
       <p class="credits-nonprofit" data-i18n="creditNonProfit">Barista de Bolsillo es un proyecto personal, gratuito y sin fines de lucro: no vende nada y no tiene publicidad ni suscripciones. Está hecho con fines de aprendizaje y para acercar el café de especialidad a más personas de una forma simple y didáctica.</p>
       <p><span data-i18n="creditContact">Si sos titular de alguno de estos derechos y querés que corrijamos o quitemos algo, escribinos y lo resolvemos enseguida:</span> <a href="https://f-cwebstudio.vercel.app/" target="_blank" rel="noopener">F-C Web Studio</a></p>
 
+      <h3 data-i18n="creditCompsTitle">Reglamentos de competencias</h3>
+      <p data-i18n="creditComps">Las fichas del apartado de competencias son resúmenes propios, hechos para estudiar. Los reglamentos de los World Coffee Championships (World Barista Championship, World Brewers Cup, World Latte Art Championship, World Cup Tasters, Cezve/Ibrik y Coffee in Good Spirits) son propiedad de la Specialty Coffee Association (SCA); el del Brew Boot Camp Patagonia pertenece a sus organizadores. Siempre vale el documento oficial vigente.</p>
+      <ul class="credit-links">
+        <li><a href="https://wcc.coffee/rules-regulations" target="_blank" rel="noopener" data-i18n="creditLinkWcc">World Coffee Championships — reglamentos oficiales</a></li>
+      </ul>
+
       <h3 data-i18n="aboutThirdTitle">Software y tipografías de terceros</h3>
       <ul class="credit-links">
         <li><a href="https://github.com/supabase/supabase-js" target="_blank" rel="noopener">Supabase JavaScript client</a> — <span data-i18n="aboutLicenseMit">licencia MIT</span></li>
+        <li><a href="https://github.com/mozilla/pdf.js" target="_blank" rel="noopener">PDF.js (Mozilla)</a> — <span data-i18n="aboutLicenseApache">licencia Apache 2.0</span></li>
         <li><a href="https://fonts.google.com/specimen/Fraunces" target="_blank" rel="noopener">Fraunces</a>, <a href="https://fonts.google.com/specimen/Work+Sans" target="_blank" rel="noopener">Work Sans</a> <span data-i18n="aboutAnd">e</span> <a href="https://fonts.google.com/specimen/IBM+Plex+Mono" target="_blank" rel="noopener">IBM Plex Mono</a> (Google Fonts) — <span data-i18n="aboutLicenseOfl">licencia SIL Open Font License</span></li>
       </ul>
 
@@ -2296,6 +2427,34 @@
   </div>
 </div>
 
+<div class="sheet-overlay" lang="es" id="sheet-comp-import" aria-hidden="true" onclick="closeSheetOutside(event, 'sheet-comp-import')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cmp-import-title">
+    <div class="sheet-head">
+      <h2 class="settings-title" id="cmp-import-title">Subir un reglamento</h2>
+      <button type="button" class="sheet-close" onclick="closeSheet('sheet-comp-import')" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="muted">Subí el PDF del reglamento o pegá su texto. La app lo lee en tu celular (no se manda a ningún lado) y arma la ficha con tiempos, bebidas, equipos, agua, penalizaciones y todo el texto para buscar.</p>
+    <form class="form-grid" onsubmit="runCompImport(event)">
+      <label class="field"><span>Archivo PDF o .txt</span><input type="file" id="cmp-import-file" accept="application/pdf,.pdf,text/plain,.txt"></label>
+      <label class="field"><span>…o pegá el texto del reglamento</span><textarea id="cmp-import-text" rows="5" maxlength="400000"></textarea></label>
+      <label class="field"><span>Nombre de la competencia (opcional)</span><input type="text" id="cmp-import-name" maxlength="120"></label>
+      <button type="submit" class="next-btn enabled">📄 Leer reglamento</button>
+      <p class="cmp-p" id="cmp-import-status" role="status" aria-live="polite"></p>
+      <p class="muted">Funciona con PDF que tengan texto (no fotos escaneadas). Si está en inglés u otro idioma, los datos clave se muestran igual en español y, si tu navegador lo permite, podés traducir el texto completo.</p>
+    </form>
+  </div>
+</div>
+
+<div class="sheet-overlay" lang="es" id="sheet-comp-edit" aria-hidden="true" onclick="closeSheetOutside(event, 'sheet-comp-edit')">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cmp-edit-title">
+    <div class="sheet-head">
+      <h2 class="settings-title" id="cmp-edit-title">Revisar lo detectado</h2>
+      <button type="button" class="sheet-close" onclick="closeSheet('sheet-comp-edit')" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="comp-edit-body"></div>
+  </div>
+</div>
+
 <div id="toast-root" class="toast-root"></div>
 <div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
@@ -2307,6 +2466,9 @@
 <script defer src="./js/app.js"></script>
 <script defer src="./js/wheel.js"></script>
 <script defer src="./js/cloud.js"></script>
+<script defer src="./js/rules.js"></script>
+<script defer src="./js/competitions.js"></script>
+<script defer src="./js/comps.js"></script>
 <script defer src="./js/features.js"></script>
 </body>
 </html>

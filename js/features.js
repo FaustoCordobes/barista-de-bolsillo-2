@@ -260,7 +260,7 @@ function notifyEvent(kind, text, opts) {
 const WakeLock = {
   sentinel: null,
   async sync() {
-    const need = prefs.wakeLock && (timerRunning || miniTimerRunning || Guided.running);
+    const need = prefs.wakeLock && (timerRunning || miniTimerRunning || Guided.running || (typeof CompPractice === 'object' && CompPractice.running));
     if (need && !this.sentinel && 'wakeLock' in navigator && document.visibilityState === 'visible') {
       try {
         this.sentinel = await navigator.wakeLock.request('screen');
@@ -1449,7 +1449,8 @@ function acceptIncomingRecipe() {
 function exportBackup() {
   const payload = {
     app: 'barista-de-bolsillo', schema: BL.SCHEMA_VERSION, exportedAt: new Date().toISOString(),
-    data: { recipes: savedRecipes, log: brewLog, lessonsRead: Array.from(lessonsRead), catas }
+    data: { recipes: savedRecipes, log: brewLog, lessonsRead: Array.from(lessonsRead), catas,
+      compPlans: Store.read('baristaCompPlans', []), compRules: Store.read('baristaCompRules', []) }
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -1482,6 +1483,15 @@ function importBackup(input) {
     const cataIds = new Set(catas.map(c => c.id));
     catas.push(...res.data.catas.filter(c => !cataIds.has(c.id)));
     persistSavedRecipes(); persistLog(); persistLessons(); persistCatas();
+    // Competencias (preparaciones y reglamentos importados)
+    const mergeById = (key, incoming) => {
+      const cur = Store.read(key, []);
+      const ids = new Set(cur.map(x => x.id));
+      Store.write(key, cur.concat(incoming.filter(x => !ids.has(x.id))));
+    };
+    mergeById('baristaCompPlans', res.data.compPlans || []);
+    mergeById('baristaCompRules', res.data.compRules || []);
+    if (typeof loadComps === 'function') loadComps();
     renderSavedRecipes();
     toast(t('backupImported', { r: newRecipes.length, l: newLog.length }));
   };
@@ -1741,6 +1751,7 @@ function bootV2() {
   window.addEventListener('hashchange', checkShareHash); // link abierto con la app ya cargada
   checkShareHash();
   initInstall();                                      // apartado "Instalar la app"
+  if (typeof initComps === 'function') initComps();    // preparación para competencias (js/comps.js)
   if (typeof initCloud === 'function') initCloud();   // cuentas y comunidad (js/cloud.js)
 }
 

@@ -434,7 +434,11 @@ const BL = (function () {
     const log = migrated.log.map(sanitizeLogEntry).filter(Boolean);
     const lessonsRead = Array.isArray(d.lessonsRead) ? d.lessonsRead.filter(id => D.LESSONS.some(l => l.id === id)) : [];
     const catas = (Array.isArray(d.catas) ? d.catas : []).map(sanitizeCata).filter(Boolean);
-    return { ok: true, data: { recipes, log, lessonsRead, catas } };
+    // Competencias: se aceptan objetos con id de texto y tamaño razonable
+    const okObj = (o, max) => o && typeof o === 'object' && !Array.isArray(o) && typeof o.id === 'string' && o.id.length <= 60 && JSON.stringify(o).length <= max;
+    const compPlans = (Array.isArray(d.compPlans) ? d.compPlans : []).filter(o => okObj(o, 60000)).slice(0, 100);
+    const compRules = (Array.isArray(d.compRules) ? d.compRules : []).filter(o => okObj(o, 1500000)).slice(0, 30);
+    return { ok: true, data: { recipes, log, lessonsRead, catas, compPlans, compRules } };
   }
 
   /* ---------------- Compartir receta por link (sin backend) ---------------- */

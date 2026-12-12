@@ -9,7 +9,7 @@
  *
  * Para forzar una actualización completa: subí el número de VERSION.
  */
-const VERSION = 'bdb-v2.3.1';
+const VERSION = 'bdb-v2.4.0';
 const APP_CACHE = `${VERSION}-app`;
 const FONT_CACHE = 'bdb-fonts';
 
@@ -28,6 +28,9 @@ const PRECACHE = [
   './js/app.js',
   './js/wheel.js',
   './js/cloud.js',
+  './js/rules.js',
+  './js/competitions.js',
+  './js/comps.js',
   './js/vendor/supabase.js',
   './js/features.js',
   './img/logo.png',
